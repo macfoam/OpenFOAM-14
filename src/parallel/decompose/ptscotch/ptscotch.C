@@ -46,6 +46,8 @@ extern "C"
         #define _GNU_SOURCE
     #endif
     #include <fenv.h>
+#elif defined(darwin64)
+    #include <fenv.h>
 #endif
 
 
@@ -336,6 +338,10 @@ Foam::label Foam::decompositionMethods::ptscotch::decompose
       | FE_INVALID
       | FE_OVERFLOW
     );
+    #elif defined(darwin64)
+    fenv_t oldEnv;
+    fegetenv(&oldEnv);
+    fesetenv(FE_DFL_ENV);
     #endif
 
 
@@ -361,6 +367,8 @@ Foam::label Foam::decompositionMethods::ptscotch::decompose
 
     #ifdef  FE_NOMASK_ENV
     feenableexcept(oldExcepts);
+    #elif defined(darwin64)
+    fesetenv(&oldEnv);
     #endif
 
     if (debug)

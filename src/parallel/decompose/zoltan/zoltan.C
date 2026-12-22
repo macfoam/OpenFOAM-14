@@ -35,6 +35,8 @@ License
         #define __USE_GNU
     #endif
     #include <fenv.h>
+#elif defined(darwin64)
+    #include <fenv.h>
 #endif
 
 #include "zoltan.h"
@@ -379,6 +381,10 @@ Foam::label Foam::decompositionMethods::zoltan::decompose
       | FE_INVALID
       | FE_OVERFLOW
     );
+    #elif defined(darwin64)
+    fenv_t oldEnv;
+    fegetenv(&oldEnv);
+    fesetenv(FE_DFL_ENV);
     #endif
 
     // Perform load balancing
@@ -403,6 +409,8 @@ Foam::label Foam::decompositionMethods::zoltan::decompose
     // Reinstate FPU error trapping
     #ifdef FE_NOMASK_ENV
     feenableexcept(oldExcepts);
+    #elif defined(darwin64)
+    fesetenv(&oldEnv);
     #endif
 
     if (debug && changed)

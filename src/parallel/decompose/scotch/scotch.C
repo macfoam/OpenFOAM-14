@@ -44,6 +44,8 @@ extern "C"
         #define _GNU_SOURCE
     #endif
     #include <fenv.h>
+#elif defined(darwin64)
+    #include <fenv.h>
 #endif
 
 
@@ -376,6 +378,10 @@ Foam::label Foam::decompositionMethods::scotch::decomposeOneProc
       | FE_INVALID
       | FE_OVERFLOW
     );
+    #elif defined(darwin64)
+    fenv_t oldEnv;
+    fegetenv(&oldEnv);
+    fesetenv(FE_DFL_ENV);
     #endif
 
     decomp.setSize(xadj.size()-1);
@@ -394,6 +400,8 @@ Foam::label Foam::decompositionMethods::scotch::decomposeOneProc
 
     #ifdef FE_NOMASK_ENV
     feenableexcept(oldExcepts);
+    #elif defined(darwin64)
+    fesetenv(&oldEnv);
     #endif
 
     // Release storage for graph

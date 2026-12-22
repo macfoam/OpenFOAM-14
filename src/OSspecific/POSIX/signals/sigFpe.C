@@ -45,6 +45,15 @@ License
 #include <unistd.h>
 #endif
 
+#if defined(darwin64) && defined(__arm64__)
+#include <fenv.h>
+
+// Apple silicon delivers trapped floating point exceptions as SIGILL
+static const int fpeSignal = SIGILL;
+#else
+static const int fpeSignal = SIGFPE;
+#endif
+
 #include <limits>
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
@@ -116,7 +125,7 @@ void* Foam::sigFpe::mallocNan(size_t size)
 void Foam::sigFpe::sigHandler(int)
 {
     // Reset old handling
-    if (sigaction(SIGFPE, &oldAction_, nullptr) < 0)
+    if (sigaction(fpeSignal, &oldAction_, nullptr) < 0)
     {
         FatalErrorInFunction
             << "Cannot reset SIGFPE trapping"
@@ -129,7 +138,7 @@ void Foam::sigFpe::sigHandler(int)
     error::printStack(Perr);
 
     // Throw signal (to old handler)
-    raise(SIGFPE);
+    raise(fpeSignal);
 }
 #endif
 
@@ -153,7 +162,7 @@ Foam::sigFpe::~sigFpe()
         if
         (
             oldAction_.sa_handler
-         && sigaction(SIGFPE, &oldAction_, nullptr) < 0
+         && sigaction(fpeSignal, &oldAction_, nullptr) < 0
         )
         {
             FatalErrorInFunction
@@ -217,12 +226,21 @@ void Foam::sigFpe::set(const bool verbose)
         _mm_setcsr(_MM_MASK_MASK &~
                    (_MM_MASK_OVERFLOW|_MM_MASK_INVALID|_MM_MASK_DIV_ZERO));
         #endif
+        #if defined(darwin64) && defined(__arm64__)
+        fenv_t fenv;
+        fegetenv(&fenv);
+        fenv.__fpcr |=
+            __fpcr_trap_divbyzero
+          | __fpcr_trap_invalid
+          | __fpcr_trap_overflow;
+        fesetenv(&fenv);
+        #endif
 
         struct sigaction newAction;
         newAction.sa_handler = sigHandler;
         newAction.sa_flags = SA_NODEFER;
         sigemptyset(&newAction.sa_mask);
-        if (sigaction(SIGFPE, &newAction, &oldAction_) < 0)
+        if (sigaction(fpeSignal, &newAction, &oldAction_) < 0)
         {
             FatalErrorInFunction
                 << "Cannot set SIGFPE trapping"
