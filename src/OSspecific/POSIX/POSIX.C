@@ -56,6 +56,7 @@ Description
 #include <sys/socket.h>
 #include <netdb.h>
 #include <dlfcn.h>
+#include <sstream>
 #if defined(darwin64)
 #include <mach-o/dyld.h>
 #else
@@ -1243,6 +1244,35 @@ int Foam::system(const std::string& command)
 }
 
 
+#if defined(darwin64)
+// macOS clears DYLD_LIBRARY_PATH when a system shell starts, so scripts would
+// not find libraries by name. FOAM_DYLD_LIBRARY_PATH holds the same folders.
+static void* dlOpenMac(const std::string& lib)
+{
+    void* handle = ::dlopen(lib.c_str(), RTLD_LAZY|RTLD_GLOBAL);
+
+    const char* path = ::getenv("FOAM_DYLD_LIBRARY_PATH");
+
+    if (!handle && path && lib.find('/') == std::string::npos)
+    {
+        std::istringstream dirs(path);
+        std::string dir;
+
+        while (!handle && std::getline(dirs, dir, ':'))
+        {
+            if (!dir.empty())
+            {
+                handle =
+                    ::dlopen((dir + '/' + lib).c_str(), RTLD_LAZY|RTLD_GLOBAL);
+            }
+        }
+    }
+
+    return handle;
+}
+#endif
+
+
 void* Foam::dlOpen(const fileName& lib, const bool check)
 {
     if (POSIX::debug)
@@ -1250,8 +1280,8 @@ void* Foam::dlOpen(const fileName& lib, const bool check)
         std::cout<< "dlOpen(const fileName&)"
             << " : dlopen of " << lib << std::endl;
     }
-    void* handle = ::dlopen(lib.c_str(), RTLD_LAZY|RTLD_GLOBAL);
 #if defined(darwin64)
+    void* handle = dlOpenMac(lib);
     if (handle == nullptr && lib.ext() == "so")
     {
         fileName fallback_lib = lib.lessExt() + ".dylib";
@@ -1262,8 +1292,10 @@ void* Foam::dlOpen(const fileName& lib, const bool check)
                 << fallback_lib
                 << endl;
         }
-        handle = ::dlopen(fallback_lib.c_str(), RTLD_LAZY|RTLD_GLOBAL);
+        handle = dlOpenMac(fallback_lib);
     }
+#else
+    void* handle = ::dlopen(lib.c_str(), RTLD_LAZY|RTLD_GLOBAL);
 #endif
 
     if (!handle && check)
