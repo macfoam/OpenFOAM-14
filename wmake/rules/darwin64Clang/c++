@@ -11,7 +11,9 @@ c++LESSWARN = -Wno-shift-negative-value -Wno-old-style-cast -Wno-unused-local-ty
 	      -Wno-tautological-undefined-compare
 
 # Use the SDK compiler with the native architecture (arm64 or x86_64)
-CC          = xcrun c++ -arch $(shell uname -m) -std=c++14
+# -ftrapping-math: stop clang evaluating guarded divisions speculatively, which
+# would raise false floating point exceptions with FOAM_SIGFPE
+CC          = xcrun c++ -arch $(shell uname -m) -std=c++14 -ftrapping-math
 
 include $(DEFAULT_RULES)/c++$(WM_COMPILE_OPTION)
 
