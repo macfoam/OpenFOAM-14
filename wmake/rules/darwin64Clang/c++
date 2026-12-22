@@ -13,7 +13,9 @@ c++LESSWARN = -Wno-shift-negative-value -Wno-old-style-cast -Wno-unused-local-ty
 # Use the SDK compiler with the native architecture (arm64 or x86_64)
 # -ftrapping-math: stop clang evaluating guarded divisions speculatively, which
 # would raise false floating point exceptions with FOAM_SIGFPE
-CC          = xcrun c++ -arch $(shell uname -m) -std=c++14 -ftrapping-math
+# -ffp-contract=off: clang fuses multiply-add on arm64 by default, which breaks
+# geometric tests; see https://gitlab.com/openfoam/core/openfoam/-/issues/2958
+CC          = xcrun c++ -arch $(shell uname -m) -std=c++14 -ftrapping-math -ffp-contract=off
 
 include $(DEFAULT_RULES)/c++$(WM_COMPILE_OPTION)
 
