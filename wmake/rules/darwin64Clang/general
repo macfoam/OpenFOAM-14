@@ -1,0 +1,17 @@
+CPP        = cpp
+AR         = ar
+RANLIB     = ranlib
+CPP        = cpp
+LD         = ld
+
+PROJECT_LIBS = -l$(WM_PROJECT) -ldl
+
+# macOS SDK root (used to add -isysroot to the C/C++ flags)
+OSX_SDK_PATH = $(shell xcrun --show-sdk-path)
+
+include $(GENERAL_RULES)/standard
+
+include $(DEFAULT_RULES)/c
+include $(DEFAULT_RULES)/c++
+
+#----------------------------- vi: set ft=make: -------------------------------

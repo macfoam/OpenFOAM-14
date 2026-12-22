@@ -124,6 +124,12 @@ useAllCores()
         WM_NCOMPPROCS=1
     fi
 
+    # macOS: read the number of cores via sysctl
+    if [ -n "$(sysctl -en hw.ncpu)" ]
+    then
+        WM_NCOMPPROCS=$(sysctl -en hw.ncpu)
+    fi
+
     export WM_NCOMPPROCS
 }
 

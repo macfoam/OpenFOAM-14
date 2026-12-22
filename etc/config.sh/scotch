@@ -43,7 +43,23 @@ none)
     ;;
 system)
     export SCOTCH_VERSION=system
-    export SCOTCH_ARCH_PATH=/usr
+    if [ "$(uname -s)" = "Darwin" ] \
+        && _scotchBrewPrefix=$(command -v brew >/dev/null 2>&1 && brew --prefix 2>/dev/null) \
+        && [ -r "$_scotchBrewPrefix/opt/scotch/include/scotch.h" ]
+    then
+        # macOS: use the Homebrew Scotch installation (works for both
+        # Scotch and PT-Scotch; the brew dylibs carry absolute
+        # install_names, so no DYLD_LIBRARY_PATH entry is required)
+        export SCOTCH_ARCH_PATH="$_scotchBrewPrefix/opt/scotch"
+        export SCOTCH_LIB_DIR="$_scotchBrewPrefix/opt/scotch/lib"
+        export SCOTCH_INCLUDE_DIR="$_scotchBrewPrefix/opt/scotch/include"
+        export PTSCOTCH_LIB_DIR="$_scotchBrewPrefix/opt/scotch/lib"
+        export PTSCOTCH_INCLUDE_DIR="$_scotchBrewPrefix/opt/scotch/include"
+        unset _scotchBrewPrefix
+    else
+        export SCOTCH_ARCH_PATH=/usr
+        unset _scotchBrewPrefix
+    fi
     ;;
 OpenFOAM | ThirdParty)
     # Look for the source directory

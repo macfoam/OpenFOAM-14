@@ -135,6 +135,13 @@ SunOS)
     export WM_LDFLAGS='-mabi=64 -G0'
     ;;
 
+Darwin)
+    WM_ARCH=darwin64
+    export WM_COMPILER_ARCH=64
+    export WM_CC=clang
+    export WM_CXX=clang++
+    ;;
+
 *)       # An unsupported operating system
     /bin/cat <<USAGE 1>&2
 
@@ -211,7 +218,12 @@ fi
 unset siteDir
 
 # Make sure to pick up dummy versions of external libraries last
-_foamAddLib  $FOAM_USER_LIBBIN:$FOAM_SITE_LIBBIN:$FOAM_LIBBIN:$FOAM_EXT_LIBBIN:$FOAM_LIBBIN/dummy
+if [ -n "$FOAM_EXT_LIBBIN" ]
+then
+    _foamAddLib  $FOAM_USER_LIBBIN:$FOAM_SITE_LIBBIN:$FOAM_LIBBIN:$FOAM_EXT_LIBBIN:$FOAM_LIBBIN/dummy
+else
+    _foamAddLib  $FOAM_USER_LIBBIN:$FOAM_SITE_LIBBIN:$FOAM_LIBBIN:$FOAM_LIBBIN/dummy
+fi
 
 # Compiler settings
 # ~~~~~~~~~~~~~~~~~
@@ -312,6 +324,10 @@ Warn: WM_COMPILER_TYPE='$WM_COMPILER_TYPE' is unsupported
 USAGE
     ;;
 esac
+
+# macOS: increase the default (soft) limit of open file descriptors,
+# which is too low for parallel runs (idea from mrklein/openfoam-os-x)
+_foam_on_macos && _foam_increase_max_open_files 4096
 
 # Cleanup environment:
 # ~~~~~~~~~~~~~~~~~~~~

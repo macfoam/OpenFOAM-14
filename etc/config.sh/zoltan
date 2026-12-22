@@ -43,7 +43,16 @@ none)
     ;;
 system)
     export ZOLTAN_VERSION=system
-    export ZOLTAN_ARCH_PATH=/usr
+    if [ "$(uname -s)" = "Darwin" ] && [ -n "$ZOLTAN_ARCH_PATH" ]
+    then
+        # macOS: there is no Homebrew Zoltan formula.  Honour an
+        # explicitly provided ZOLTAN_ARCH_PATH (e.g. from prefs.sh,
+        # pointing at a manually installed or tapped Zoltan) instead
+        # of defaulting to /usr, which macOS does not use.
+        :
+    else
+        export ZOLTAN_ARCH_PATH=/usr
+    fi
     ;;
 OpenFOAM | ThirdParty)
     # Look for the source directory
